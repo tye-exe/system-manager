@@ -47,19 +47,19 @@ impl<Out: Write> Executer<Out> {
 
 pub trait Execute {
     /// Executes the given command.
-    fn execute(&mut self, command: &str) -> Result<(), CommandError>;
+    fn execute<CMD: AsRef<str>>(&mut self, command: CMD) -> Result<(), CommandError>;
 }
 
 impl<Out: std::io::Write> Execute for Executer<Out> {
-    default fn execute(&mut self, command: &str) -> Result<(), CommandError> {
+    default fn execute<CMD: AsRef<str>>(&mut self, command: CMD) -> Result<(), CommandError> {
         let output = self
             .generate_command()
-            .arg(command)
+            .arg(command.as_ref())
             .stdin(Stdio::piped())
             .output()
             .map_err(|err| CommandError::ExecutionError {
                 err,
-                command: command.into(),
+                command: command.as_ref().into(),
             })?;
 
         self.out
@@ -69,7 +69,7 @@ impl<Out: std::io::Write> Execute for Executer<Out> {
         // If the run command failed that's an error.
         if !output.status.success() {
             Err(CommandError::Failed {
-                command: command.into(),
+                command: command.as_ref().into(),
             })?;
         }
 
@@ -78,21 +78,21 @@ impl<Out: std::io::Write> Execute for Executer<Out> {
 }
 
 impl Execute for Executer<Stdout> {
-    fn execute(&mut self, command: &str) -> Result<(), CommandError> {
+    fn execute<CMD: AsRef<str>>(&mut self, command: CMD) -> Result<(), CommandError> {
         let success = self
             .generate_command()
-            .arg(command)
+            .arg(command.as_ref())
             .status()
             .map_err(|err| CommandError::ExecutionError {
                 err,
-                command: command.into(),
+                command: command.as_ref().into(),
             })?
             .success();
 
         // If the run command failed that's an error.
         if !success {
             Err(CommandError::Failed {
-                command: command.into(),
+                command: command.as_ref().into(),
             })?;
         }
 

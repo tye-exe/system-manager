@@ -32,6 +32,8 @@ pub(crate) enum CLIArgs {
     Logo,
     /// Writes the shell completions for the given shell to stdout.
     Completions { shell: Shell },
+    /// Performs a "nix flake check".
+    Check,
 }
 
 #[derive(Clone, Debug, Subcommand)]

@@ -1,10 +1,11 @@
-use std::process::ExitCode;
+use std::{io::Write, process::ExitCode};
 
 use app_dirs2::AppDataType;
 use camino::Utf8PathBuf;
 use system_manager::{
     APP_INFO, Config, Errors, LOGO,
     command_builder::Executer,
+    flake_check,
     options::{self, ConfigPath, Identity, Operation, Task},
 };
 
@@ -17,7 +18,7 @@ fn main() -> ExitCode {
         Task::Command { option } => option,
     };
 
-    if let Err(err) = execute(operation) {
+    if let Err(err) = execute(operation, std::io::stdout()) {
         eprintln!("Error: {err}");
         return ExitCode::FAILURE;
     };
@@ -25,7 +26,7 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn execute(operation: Operation) -> Result<(), Errors> {
+fn execute(operation: Operation, out: impl Write) -> Result<(), Errors> {
     let config_path = {
         let mut path = app_dirs2::app_root(AppDataType::UserConfig, &APP_INFO)?;
         path.push("config.json");
@@ -97,6 +98,7 @@ fn execute(operation: Operation) -> Result<(), Errors> {
             }
         },
         Operation::Logo => println!("{LOGO}"),
+        Operation::Check => flake_check(Executer::new(false, out), config)?,
     }
 
     Ok(())

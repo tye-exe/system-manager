@@ -32,6 +32,8 @@ pub enum Operation {
     Path { operation: ConfigPath },
     /// Displays "tye-nix" in ASCII; Ignore the vanity.
     Logo,
+    /// Perform a nix flake check.
+    Check,
 }
 
 /// Switch configuration.
@@ -100,6 +102,9 @@ impl From<CLIArgs> for Task {
                 option: Operation::Logo,
             },
             CLIArgs::Completions { shell } => Task::Completion { shell },
+            CLIArgs::Check => Task::Command {
+                option: Operation::Check,
+            },
         }
     }
 }

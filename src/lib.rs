@@ -50,6 +50,8 @@ pub enum Errors {
     NotUTFPath,
 
     #[error(transparent)]
+    IoError(#[from] std::io::Error),
+    #[error(transparent)]
     CommandError(#[from] CommandError),
 }
 
@@ -132,6 +134,58 @@ pub fn switch<T: std::io::Write>(
             }
         },
         )?;
+    }
+
+    Ok(())
+}
+
+/// Runs a `nix flake check`.
+///
+/// An undefined.nix hardware configuration is temporarily created if it does not exist.
+pub fn flake_check<T: std::io::Write>(
+    mut executer: Executer<T>,
+    config: Config,
+) -> Result<(), Errors> {
+    let mut path_buf = config.nix_path.clone().into_path_buf();
+    path_buf.push("hardware-confs");
+    path_buf.push("undefined.nix");
+    let undefined_conf = path_buf.as_std_path();
+
+    let undefined_exists = std::fs::exists(undefined_conf)?;
+    if !undefined_exists {
+        eprintln!(
+            "Creating temporary 'hardware-confs/undefined.nix' from 'hardware-confs/{}.nix'",
+            config.identity.to_string()
+        );
+
+        let mut path_buf = config.nix_path.clone().into_path_buf();
+        path_buf.push("hardware-confs");
+        path_buf.push(config.identity.to_string());
+        path_buf.set_extension("nix");
+        let hardware_conf = path_buf.as_std_path();
+
+        std::fs::copy(hardware_conf, undefined_conf)?;
+
+        executer.execute(format!(
+            "cd {} && git add hardware-confs/undefined.nix",
+            config.nix_path
+        ))?;
+    };
+
+    executer.execute(format!(
+        "cd {} && nix flake check --keep-going",
+        config.nix_path
+    ))?;
+
+    if !undefined_exists {
+        eprintln!("Removing temporary 'hardware-confs/undefined.nix'");
+
+        std::fs::remove_file(undefined_conf)?;
+
+        executer.execute(format!(
+            "cd {} && git add hardware-confs/undefined.nix",
+            config.nix_path
+        ))?;
     }
 
     Ok(())

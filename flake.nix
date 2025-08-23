@@ -39,8 +39,9 @@
           buildInputs =
             with pkgs;
             [ installShellFiles ]
-            ++ pkgs.lib.optionals pkgs.stdenv.isDarwin [
-              pkgs.libiconv
+            ++ lib.optionals stdenv.isDarwin [
+              libiconv
+              git # Required for flake checking
             ];
         };
 
